@@ -1,20 +1,24 @@
 {
-  "name": "workspace",
-  "version": "0.0.0",
-  "license": "MIT",
-  "scripts": {
-    "dev": "pnpm -r --parallel dev",
-    "dev:win": "run-dev.bat",
-    "install:all": "pnpm install && pnpm -r run build",
-    "preinstall": "node -e \"const fs=require('fs');['package-lock.json','yarn.lock'].forEach(f=>{try{fs.unlinkSync(f);}catch(e){}})\"",
-    "build": "pnpm run typecheck && pnpm -r --if-present run build",
-    "start": "cd artifacts/api-server && pnpm start",
-    "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
-  },
+  "name": "archivage-system",
+  "version": "1.0.0",
   "private": true,
+  "workspaces": [
+    "artifacts/*",
+    "lib/*",
+    "scripts"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=@workspace/api-server\" \"npm run dev --workspace=@workspace/archivage-app\"",
+    "dev:win": "run-dev.bat",
+    "install:all": "npm install && npm run build --workspaces",
+    "build": "npm run typecheck && npm run build --workspaces --if-present",
+    "start": "npm start --workspace=@workspace/api-server",
+    "typecheck:libs": "tsc --build",
+    "typecheck": "npm run typecheck:libs && npm run typecheck --workspaces --if-present"
+  },
   "devDependencies": {
     "typescript": "~5.9.2",
-    "prettier": "^3.8.1"
+    "prettier": "^3.8.1",
+    "concurrently": "^9.1.2"
   }
 }

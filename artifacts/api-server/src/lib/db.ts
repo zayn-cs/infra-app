@@ -41,8 +41,9 @@ function splitConcatArgs(argsStr: string): string[] {
 
 function pgToSqlite(sql: string): string {
   let s = sql.replace(/\$\d+/g, "?");
-  s = s.replace(/\bNOW\(\)/gi, "datetime('now')");
-  s = s.replace(/\bCURRENT_DATE\b/g, "date('now')");
+  s = s.replace(/\bNOW\(\)/gi, "CURRENT_TIMESTAMP");
+  // Keep CURRENT_DATE as is, as it's a valid literal in SQLite default clauses
+  // s = s.replace(/\bCURRENT_DATE\b/g, "date('now')");
   s = s.replace(/\bCONCAT\s*\(([^)]+)\)/gi, (_, args: string) => {
     return "(" + splitConcatArgs(args).join(" || ") + ")";
   });
@@ -53,8 +54,8 @@ function pgToSqlite(sql: string): string {
   s = s.replace(/\bSUBSTRING\b/gi, "SUBSTR");
   // Handle INTERVAL syntax for both date and datetime
   s = s.replace(
-    /(datetime|date)\('now'\)\s*-\s*INTERVAL\s*'(\d+)\s+days?'/gi,
-    "$1('now', '-$2 days')"
+    /(CURRENT_TIMESTAMP|CURRENT_DATE|datetime\('now'\)|date\('now'\))\s*-\s*INTERVAL\s*'(\d+)\s+days?'/gi,
+    "datetime('now', '-$2 days')"
   );
   return s;
 }
@@ -192,7 +193,11 @@ export async function initSchema() {
   const tables = ['projet', 'document', 'lot', 'phase', 'bet'];
   for (const table of tables) {
     try {
-      await query(`ALTER TABLE ${table} ADD COLUMN date_creation TEXT DEFAULT CURRENT_DATE`);
+      // SQLite doesn't allow non-constant defaults in ALTER TABLE
+      const sql = USE_SQLITE 
+        ? `ALTER TABLE ${table} ADD COLUMN date_creation TEXT`
+        : `ALTER TABLE ${table} ADD COLUMN date_creation TEXT DEFAULT CURRENT_DATE`;
+      await query(sql);
     } catch (e) {}
   }
 

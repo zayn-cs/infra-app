@@ -120,7 +120,8 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
   });
 
   // Copy sql.js WASM file
-  const sqlWasmSrc = path.resolve(artifactDir, "../../node_modules/.pnpm/sql.js@1.14.1/node_modules/sql.js/dist/sql-wasm.wasm");
+  const sqlJsPath = globalThis.require.resolve("sql.js");
+  const sqlWasmSrc = path.resolve(path.dirname(sqlJsPath), "sql-wasm.wasm");
   const sqlWasmDest = path.resolve(distDir, "sql-wasm.wasm");
   console.log("Copying WASM from", sqlWasmSrc, "to", sqlWasmDest);
   await copyFile(sqlWasmSrc, sqlWasmDest);
